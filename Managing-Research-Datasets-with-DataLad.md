@@ -1,60 +1,191 @@
-# 📚 Background and Rationale
-
-Research datasets in the FRESH Lab are often:
-
-- **Large** (gigabytes to terabytes)
-- **Evolving** (updated over months or years)
-- **Critical to reproducibility** (FAIR principles: *Findable, Accessible, Interoperable, Reusable*)
-
-While Git provides excellent version control, **Git alone is not designed for large data files**:
-
-- **Bare Git repositories** can quickly become impractical for storing data >100 MB.
-- **git-annex** is a lower-level solution for managing large file content without bloating the repository—but **its usage can be complex and error-prone** for most researchers without additional tooling.
-- **DataLad** builds on Git and git-annex, providing a higher-level workflow to:
-  - Track large files separately from code.
-  - Organize datasets hierarchically.
-  - Support reproducible research pipelines.
-  - Share data easily with internal and external collaborators.
-
-We use DataLad to:
-
-- Ensure datasets are versioned, documented, and reproducible.
-- Avoid per-GB-per-month cloud storage fees.
-- Comply with BC FIPPA guidelines by keeping data in Canadian-hosted infrastructure.
-- Share data publicly *without requiring special accounts or authentication*.
-
-This workflow allows the FRESH Lab to **publish datasets to GitHub** for metadata and version tracking, while **storing large file contents in Arbutus Cloud S3 buckets** (Compute Canada).
+This page documents how we use **DataLad** to version-control, publish, and share large research datasets in the FRESH Lab. It includes background, rationale, challenges, solutions, and step-by-step instructions.
 
 ---
 
-# ⚠️ Challenges and Considerations
+# Why DataLad?
 
-When working with DataLad and git-annex:
+**DataLad** builds on top of `git` and `git-annex` to enable:
 
-- **Data file content must be stored somewhere**—GitHub cannot store large files.
-- **S3 storage needs to be properly configured**:
-  - No bandwidth fees for collaborators downloading data.
-  - Storage is in Canada.
-  - Permissions allow anonymous read access.
-- **Large individual files (>5 GB) exceed default S3 upload limits.**
-  - To get around this, we use **split zip archives**, which can later be reassembled by collaborators.
+- Version control of *large* files (like geospatial datasets, simulation outputs, etc.).
+- Clear provenance of data transformations.
+- Easy sharing with collaborators.
+- Consistency with the **FAIR** principles (Findable, Accessible, Interoperable, Reproducible).
+
+We chose DataLad because:
+
+- A plain `git` repository cannot handle large files.
+- Raw `git-annex` is very powerful but difficult to use without tooling.
+- DataLad manages nested datasets, metadata, and reproducible workflows more easily.
+
+However, DataLad doesn’t itself *host* your data — you must set up storage (e.g., S3 buckets) that:
+
+- Can store terabytes of files.
+- Is accessible without requiring users to create accounts.
+- Ideally resides in Canada (e.g., Compute Canada Arbutus) to meet FIPPA compliance.
+- Doesn’t incur high per-GB fees.
 
 ---
 
-# 🛠️ Project Setup and Publication
+# Overall Solution
 
-Below are **step-by-step instructions** to set up a new dataset.
+**Structure:**
+
+- **GitHub repository** (`origin` sibling): stores lightweight dataset metadata and small files.
+- **Arbutus S3 bucket** (`arbutus-s3` sibling): stores the large data content.
+- **Optional**: Split large files into multi-part ZIP archives to stay under S3 upload limits.
 
 ---
 
-## 1️⃣ Create and populate your dataset directory
+# Step-by-Step Instructions
+
+Below is a workflow you can adapt.
+
+---
+
+## 1. Project Setup (Initial Author)
+
+### 1.1 Create and Activate a Virtual Environment
 
 ```bash
-# Example: create a directory
-mkdir ecotrust-dss-data
-cd ecotrust-dss-data
-
-# Optional: create and activate a virtual environment with datalad installed
-python3 -m venv .venv
+python -m venv .venv
 source .venv/bin/activate
 pip install datalad
+```
+
+*(Also install `awscli` or `s3cmd` if needed to create S3 buckets.)*
+
+---
+
+### 1.2 Create the DataLad Dataset
+
+```bash
+datalad create my-dataset
+cd my-dataset
+```
+
+---
+
+### 1.3 Add Data Files
+
+```bash
+mkdir data
+# Copy your files into ./data
+```
+
+If you have files larger than 5GB, split them:
+
+```bash
+zip -s 4G merged_stands_split.zip merged_stands.gpkg
+```
+
+This creates:
+- `merged_stands_split.zip`
+- `merged_stands_split.z01`
+
+Add everything:
+
+```bash
+datalad save -m "Add data files"
+```
+
+---
+
+### 1.4 Create a GitHub Repository Sibling
+
+```bash
+datalad create-sibling-github \
+  --github-organization UBC-FRESH \
+  --name origin \
+  --private no \
+  --publish-depends arbutus-s3 \
+  --repo my-dataset
+```
+
+---
+
+### 1.5 Create an S3 Bucket and Initialize Remote
+
+Make sure your bucket exists in Arbutus. Then:
+
+```bash
+git annex initremote arbutus-s3 \
+  type=S3 \
+  encryption=none \
+  bucket=ubc-fresh-my-dataset \
+  public=yes \
+  publicurl=https://object-arbutus.cloud.computecanada.ca/ubc-fresh-my-dataset \
+  host=object-arbutus.cloud.computecanada.ca \
+  protocol=https \
+  requeststyle=path \
+  autoenable=true
+```
+
+Configure multipart threshold:
+
+```bash
+git config remote.arbutus-s3.annex-multipartthreshold 50M
+```
+
+---
+
+### 1.6 Push Data
+
+First push metadata to GitHub:
+
+```bash
+datalad push --to origin
+```
+
+Then copy file content to S3:
+
+```bash
+git annex copy --to arbutus-s3 --all
+```
+
+---
+
+## 2. Project Deployment (External Collaborators)
+
+To clone the dataset:
+
+```bash
+datalad clone https://github.com/UBC-FRESH/my-dataset.git
+cd my-dataset
+```
+
+To retrieve files:
+
+```bash
+datalad get . -r
+```
+
+If you split files, reassemble them:
+
+```bash
+zip -s 0 merged_stands_split.zip --out merged_stands_full.zip
+unzip merged_stands_full.zip
+```
+
+---
+
+# Notes on Challenges
+
+- **S3 upload limits:** We split files over 5GB.
+- **Public access:** We set `public=yes` in `git annex initremote`.
+- **Canadian storage:** Arbutus ensures compliance.
+- **No accounts required:** Files are directly downloadable.
+- **Versioning:** All changes are tracked.
+
+---
+
+# Additional Tips
+
+- Always `datalad save` before pushing.
+- Use `datalad status` to see untracked files.
+- Use `git annex whereis` to verify content locations.
+- For very large datasets, consider `datalad run` to record processing steps.
+
+---
+
+*Maintained by the FRESH Lab.*
+```
