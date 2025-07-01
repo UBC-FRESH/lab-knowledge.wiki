@@ -114,6 +114,18 @@ git annex initremote arbutus-s3 \
   requeststyle=path \
   autoenable=true
 ```
+
+Note that you will need to have valid AWS credentials defined in your environment before running the above command, because this triggers creation of a new S3 bucket in Arbutus cloud, which requires AWS credentials that map to a valid CCDB user with appropriate access permissions to a specific Arbutus cloud project in which S3 bucket object storage has been configured and enabled. 
+
+See [Arbutus object storage](https://docs.alliancecan.ca/wiki/Arbutus_object_storage) for details on how to set this up in your account.
+
+Assuming that you have valid AWS credentials already, the simplest way to define these in your environment is to export a pair of environment variables on the command line before running the `git annex` command above.
+
+```bash
+export AWS_SECRET_ACCESS_KEY=<AWS secret access key value>
+export AWS_ACCESS_KEY_ID=<AWS access key ID value>
+```
+
 ---
 
 #### 1.5 Create the GitHub repository sibling
@@ -126,7 +138,7 @@ datalad create-sibling-github \
   --github-organization UBC-FRESH \
   --name origin \
   --publish-depends arbutus-s3 \
-  --repo my-dataset
+  my-dataset
 ```
 
 Configure multipart threshold (not sure if this actually does anything--more testing required but does not seem to break anything either):
