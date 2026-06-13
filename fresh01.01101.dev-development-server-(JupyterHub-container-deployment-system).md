@@ -76,4 +76,8 @@ To update system packages and re-link the GPUs for a container, run `jupyterhub-
 jupyterhub-container-update CONTAINERNAME
 ```
 
-Note that this purges all NVIDIA drivers from inside the container and replaces these with shared (read-only) NVIDIA driver libraries from the host server. This guarantees that the NVIDIA drivers inside and outside the container exactly match (which is a requirement for GPUs to be visible and useable from inside a container, e.g., for running local LLM chatbots via the Continue extension in codeserver, or running machine learning code for a model you are developing, etc.).
+Important note: the older pattern of bind-mounting host NVIDIA libraries into the container (for example mounting `/usr/lib/x86_64-linux-gnu` and `/usr/bin/nvidia-smi` from the host) is no longer recommended. It can break basic package-management and shell tooling inside the container because those host files are read-only and can override the container's own libraries.
+
+Use the newer container wiring documented here instead:
+
+[[LXD GPU passthrough for JupyterHub containers]]
