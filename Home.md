@@ -4,6 +4,11 @@ Welcome to the FRESH Lab Knowledge Base wiki!
 
 - [FRESH Lab Website Maintainer Workflow](FRESH-Lab-Website-Maintainer-Workflow)
 
+## Data and Computing
+
+- [UBC OneDrive login from Linux](UBC-OneDrive-login-from-Linux) — Playwright + CWL + Duo login flow for restricted UBC OneDrive/SharePoint folders, including the Duo device prompt and reusable storage state
+- [Downloading restricted UBC OneDrive data from Linux](Downloading-restricted-UBC-OneDrive-data-from-Linux) — folder download and private DataLad ingest after login
+
 ## Modelling Tools
 
 - [Agent-Assisted Modelling in the FRESH System](Agent-Assisted-Modelling-in-FRESH) — embedded AI assistance built into ws3, femic, fhops, and related packages; helps both human researchers and LLM coding agents get past the hump of complex model configuration
