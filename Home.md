@@ -3,6 +3,7 @@ Welcome to the FRESH Lab Knowledge Base wiki!
 ## Lab Operations
 
 - [FRESH Lab Website Maintainer Workflow](FRESH-Lab-Website-Maintainer-Workflow)
+- [FRESH Lab Co-authorship Guidelines (Draft)](FRESH-Lab-Co-authorship-Guidelines) — who qualifies for authorship, supervisor and committee roles, CRediT statements, late additions, and how disagreements are settled
 
 ## Data and Computing
 
